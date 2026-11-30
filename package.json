@@ -1,0 +1,27 @@
+{
+  "name": "office-bingo",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro build && wrangler dev",
+    "deploy": "astro build && wrangler deploy",
+    "lint": "biome check .",
+    "format": "biome check --write .",
+    "ts-check": "astro check && tsc --noEmit -p tsconfig.worker.json",
+    "test": "vitest run",
+    "test:e2e": "playwright test"
+  },
+  "devDependencies": {
+    "@astrojs/check": "^0.9.12",
+    "@biomejs/biome": "^2.6.9",
+    "@cloudflare/workers-types": "^5.20261129.1",
+    "@playwright/test": "^1.65.1",
+    "astro": "^7.4.13",
+    "typescript": "^5.9",
+    "vitest": "^5.1.2",
+    "wrangler": "^4.169.1"
+  }
+}
