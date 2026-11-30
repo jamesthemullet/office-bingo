@@ -39,7 +39,7 @@ A daily bingo game made of the annoying things that happen on the way to work an
 
 - [x] Scaffold: Astro, a Worker entry that serves static assets and handles `/api/*`, `wrangler.jsonc` with the D1 binding, Biome, Vitest, TypeScript config, `.gitignore` and a README with dev and deploy commands.
 - [x] CI: a GitHub Actions workflow that runs lint, typecheck and unit tests on every PR.
-- [ ] Deploy: a workflow that, on merge to `main`, builds, applies D1 migrations and runs `wrangler deploy`. Needs the API token from Mise en place.
+- [x] Deploy: a workflow that, on merge to `main`, builds, applies D1 migrations and runs `wrangler deploy`. Needs the API token from Mise en place.
 
 ### B. Data model
 
