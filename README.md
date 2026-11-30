@@ -28,3 +28,5 @@ yarn wrangler d1 create office-bingo   # put the printed database_id in wrangler
 yarn wrangler secret put ADMIN_SECRET
 yarn deploy
 ```
+
+Merging to `main` deploys automatically (`.github/workflows/deploy.yml`): it builds, applies D1 migrations with `wrangler d1 migrations apply office-bingo --remote`, then runs `wrangler deploy`. It needs the `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` repository secrets, and a real `database_id` in `wrangler.jsonc`.
