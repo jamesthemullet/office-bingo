@@ -44,7 +44,7 @@ A daily bingo game made of the annoying things that happen on the way to work an
 ### B. Data model
 
 - [x] Shared constants module: the Commute Mode and Job Type lists, the Score thresholds (5 and −3), the daily Suggestion limit (5) and the Card shape (3 commute, 5 office). Includes tests.
-- [ ] Migration: `squares` (text, duplicate-check key, commute or office, status, Score, suggested by, created and approved times), `square_audiences` (a Commute Mode or Job Type per row, or "any") and `votes` (one per Player per Suggestion).
+- [x] Migration: `squares` (text, duplicate-check key, commute or office, status, Score, suggested by, created and approved times), `square_audiences` (a Commute Mode or Job Type per row, or "any") and `votes` (one per Player per Suggestion).
 - [ ] Migration: `players` (anonymous ID, Commute Modes, Job Type, created time), `cards` (Player, date, the 8 Square IDs in grid order) and `marks` (Card, cell, marked time).
 
 ### C. Starter Squares
