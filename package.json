@@ -19,6 +19,7 @@
     "@biomejs/biome": "^2.6.9",
     "@cloudflare/workers-types": "^5.20261129.1",
     "@playwright/test": "^1.65.1",
+    "@types/node": "^22",
     "astro": "^7.4.13",
     "typescript": "^5.9",
     "vitest": "^5.1.2",
