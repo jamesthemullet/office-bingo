@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { beforeEach, describe, expect, it } from "vitest";
 import { COMMUTE_MODES, JOB_TYPES } from "../src/shared/constants";
@@ -6,7 +6,11 @@ import { COMMUTE_MODES, JOB_TYPES } from "../src/shared/constants";
 const require = createRequire(import.meta.url);
 const { DatabaseSync } = require("node:sqlite");
 
-const sql = readFileSync("migrations/0001_squares.sql", "utf8");
+const sql = readdirSync("migrations")
+  .filter((f) => f.endsWith(".sql"))
+  .sort()
+  .map((f) => readFileSync(`migrations/${f}`, "utf8"))
+  .join("\n");
 
 let db: any;
 
@@ -90,5 +94,72 @@ describe("0001_squares migration", () => {
     db.prepare("DELETE FROM squares WHERE id = ?").run(id);
     expect(db.prepare("SELECT * FROM square_audiences").all()).toHaveLength(0);
     expect(db.prepare("SELECT * FROM votes").all()).toHaveLength(0);
+  });
+});
+
+describe("0002_players_cards migration", () => {
+  const addPlayer = (id = "p1", modes = '["Bus"]', job = "Other") =>
+    db
+      .prepare(
+        "INSERT INTO players (id, commute_modes, job_type) VALUES (?, ?, ?)",
+      )
+      .run(id, modes, job);
+  const addCard = (
+    player = "p1",
+    date = "2026-12-08",
+    ids = "[1,2,3,4,5,6,7,8]",
+  ) =>
+    Number(
+      db
+        .prepare(
+          "INSERT INTO cards (player_id, date, square_ids) VALUES (?, ?, ?)",
+        )
+        .run(player, date, ids).lastInsertRowid,
+    );
+  const mark = (card: number, cell: number) =>
+    db
+      .prepare("INSERT INTO marks (card_id, cell) VALUES (?, ?)")
+      .run(card, cell);
+
+  it("stores a Player with Commute Modes and a Job Type", () => {
+    addPlayer();
+    const row = db.prepare("SELECT * FROM players WHERE id = 'p1'").get();
+    expect(JSON.parse(row.commute_modes)).toEqual(["Bus"]);
+    expect(row.created_at).toMatch(/^\d{4}-\d\d-\d\dT/);
+    expect(() => addPlayer("p1")).toThrow();
+  });
+
+  it("rejects an unknown Job Type, or no Commute Modes", () => {
+    expect(() => addPlayer("p2", '["Bus"]', "Astronaut")).toThrow();
+    expect(() => addPlayer("p3", "[]")).toThrow();
+    expect(() => addPlayer("p4", "not json")).toThrow();
+  });
+
+  it("allows one Card per Player per date, with 8 Square IDs", () => {
+    addPlayer();
+    addCard();
+    expect(() => addCard()).toThrow();
+    expect(() => addCard("p1", "2026-12-09", "[1,2,3]")).toThrow();
+    expect(() => addCard("p1", "tomorrow")).toThrow();
+    expect(() => addCard("nobody", "2026-12-10")).toThrow();
+    expect(() => addCard("p1", "2026-12-10")).not.toThrow();
+  });
+
+  it("allows one Mark per cell, never on the Free Square", () => {
+    addPlayer();
+    const card = addCard();
+    mark(card, 0);
+    mark(card, 8);
+    expect(() => mark(card, 0)).toThrow();
+    expect(() => mark(card, 4)).toThrow();
+    expect(() => mark(card, 9)).toThrow();
+  });
+
+  it("removes Cards and Marks when a Player is deleted", () => {
+    addPlayer();
+    mark(addCard(), 1);
+    db.prepare("DELETE FROM players WHERE id = 'p1'").run();
+    expect(db.prepare("SELECT * FROM cards").all()).toHaveLength(0);
+    expect(db.prepare("SELECT * FROM marks").all()).toHaveLength(0);
   });
 });
