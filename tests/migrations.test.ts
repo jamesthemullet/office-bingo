@@ -6,18 +6,21 @@ import { COMMUTE_MODES, JOB_TYPES } from "../src/shared/constants";
 const require = createRequire(import.meta.url);
 const { DatabaseSync } = require("node:sqlite");
 
-const sql = readdirSync("migrations")
+const migrations = readdirSync("migrations")
   .filter((f) => f.endsWith(".sql"))
-  .sort()
-  .map((f) => readFileSync(`migrations/${f}`, "utf8"))
-  .join("\n");
+  .sort();
+const read = (files: string[]) =>
+  files.map((f) => readFileSync(`migrations/${f}`, "utf8")).join("\n");
+// Schema tests run on an empty database; the seed tests add the starter Squares.
+const schemaSql = read(migrations.filter((f) => !f.includes("starter")));
+const seededSql = read(migrations);
 
 let db: any;
 
 beforeEach(() => {
   db = new DatabaseSync(":memory:");
   db.exec("PRAGMA foreign_keys = ON");
-  db.exec(sql);
+  db.exec(schemaSql);
 });
 
 const addSquare = (text: string, key = text.toLowerCase()) =>
@@ -161,5 +164,79 @@ describe("0002_players_cards migration", () => {
     db.prepare("DELETE FROM players WHERE id = 'p1'").run();
     expect(db.prepare("SELECT * FROM cards").all()).toHaveLength(0);
     expect(db.prepare("SELECT * FROM marks").all()).toHaveLength(0);
+  });
+});
+
+describe("0003_starter_squares migration", () => {
+  beforeEach(() => {
+    db = new DatabaseSync(":memory:");
+    db.exec("PRAGMA foreign_keys = ON");
+    db.exec(seededSql);
+  });
+
+  const audiences = (category: string) =>
+    db
+      .prepare(
+        `SELECT sa.audience AS audience, COUNT(*) AS n
+         FROM squares s JOIN square_audiences sa ON sa.square_id = s.id
+         WHERE s.category = ? AND s.status = 'pool' GROUP BY sa.audience`,
+      )
+      .all(category) as { audience: string; n: number }[];
+  const count = (category: string, audience: string) =>
+    audiences(category).find((r) => r.audience === audience)?.n ?? 0;
+
+  it("seeds about 90 Squares straight into the Pool at the pool Score", () => {
+    const rows = db.prepare("SELECT * FROM squares").all();
+    expect(rows.length).toBeGreaterThanOrEqual(85);
+    expect(rows.length).toBeLessThanOrEqual(100);
+    for (const r of rows) {
+      expect(r.status).toBe("pool");
+      expect(r.score).toBe(5);
+      expect(r.suggested_by).toBeNull();
+      expect(r.approved_at).not.toBeNull();
+    }
+  });
+
+  it("gives every Square exactly one Audience", () => {
+    const orphans = db
+      .prepare(
+        `SELECT s.id FROM squares s
+         LEFT JOIN square_audiences sa ON sa.square_id = s.id
+         GROUP BY s.id HAVING COUNT(sa.audience) != 1`,
+      )
+      .all();
+    expect(orphans).toHaveLength(0);
+  });
+
+  it("has general Squares and about 5 per Commute Mode and Job Type", () => {
+    expect(count("commute", "any")).toBeGreaterThanOrEqual(3);
+    expect(count("office", "any")).toBeGreaterThanOrEqual(5);
+    for (const mode of COMMUTE_MODES) {
+      expect(count("commute", mode)).toBeGreaterThanOrEqual(5);
+    }
+    for (const job of JOB_TYPES.filter((j) => j !== "Other")) {
+      expect(count("office", job)).toBeGreaterThanOrEqual(5);
+    }
+  });
+
+  it("only gives commute Squares commute Audiences and office Squares job Audiences", () => {
+    const modes: string[] = [...COMMUTE_MODES, "any"];
+    const jobs: string[] = [...JOB_TYPES, "any"];
+    for (const r of audiences("commute")) expect(modes).toContain(r.audience);
+    for (const r of audiences("office")) expect(jobs).toContain(r.audience);
+  });
+
+  it("deals a full Card's worth to every Profile", () => {
+    for (const mode of COMMUTE_MODES) {
+      // 3 commute Squares: at least 2 specific, plus general to top up.
+      expect(
+        count("commute", mode) + count("commute", "any"),
+      ).toBeGreaterThanOrEqual(3);
+    }
+    for (const job of JOB_TYPES) {
+      expect(
+        count("office", job) + count("office", "any"),
+      ).toBeGreaterThanOrEqual(5);
+    }
   });
 });
