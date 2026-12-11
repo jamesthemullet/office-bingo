@@ -49,7 +49,7 @@ A daily bingo game made of the annoying things that happen on the way to work an
 
 ### C. Starter Squares
 
-- [ ] A seed migration with about 90 starter Squares and their Audiences: general commute and general office ones, plus about 5 for every Commute Mode and about 5 for every Job Type, so every Profile gets a full Card on day one.
+- [x] A seed migration with about 90 starter Squares and their Audiences: general commute and general office ones, plus about 5 for every Commute Mode and about 5 for every Job Type, so every Profile gets a full Card on day one.
 - [ ] 👤 Review the starter Squares: cut, edit or add before launch.
 
 ### D. Players and onboarding
