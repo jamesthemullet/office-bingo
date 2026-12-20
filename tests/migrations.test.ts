@@ -197,15 +197,29 @@ describe("0003_starter_squares migration", () => {
     }
   });
 
-  it("gives every Square exactly one Audience", () => {
-    const orphans = db
+  it("gives every Square at least one Audience, and 'any' only on its own", () => {
+    const bad = db
       .prepare(
         `SELECT s.id FROM squares s
          LEFT JOIN square_audiences sa ON sa.square_id = s.id
-         GROUP BY s.id HAVING COUNT(sa.audience) != 1`,
+         GROUP BY s.id
+         HAVING COUNT(sa.audience) = 0
+           OR (SUM(sa.audience = 'any') > 0 AND COUNT(sa.audience) > 1)`,
       )
       .all();
-    expect(orphans).toHaveLength(0);
+    expect(bad).toHaveLength(0);
+  });
+
+  it("lets a Square target several Commute Modes", () => {
+    const rows = db
+      .prepare(
+        `SELECT sa.audience AS audience FROM squares s
+         JOIN square_audiences sa ON sa.square_id = s.id
+         WHERE s.text_key = 'stood the whole way in' ORDER BY sa.audience`,
+      )
+      .all()
+      .map((r: { audience: string }) => r.audience);
+    expect(rows).toEqual(["Bus", "Train or Tube"]);
   });
 
   it("has general Squares and about 5 per Commute Mode and Job Type", () => {

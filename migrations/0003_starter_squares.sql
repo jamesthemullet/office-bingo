@@ -19,17 +19,17 @@ INSERT INTO squares (text, text_key, category, status, score, approved_at) VALUE
   ('Bus goes past without stopping', 'bus goes past without stopping', 'commute', 'pool', 5, strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
   ('Someone takes a call on speaker', 'someone takes a call on speaker', 'commute', 'pool', 5, strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
   ('Stuck in traffic and the stop is in sight', 'stuck in traffic and the stop is in sight', 'commute', 'pool', 5, strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
-  ('Wrong change for the fare', 'wrong change for the fare', 'commute', 'pool', 5, strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+  ('Bus terminates early', 'bus terminates early', 'commute', 'pool', 5, strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
   ('Roadworks with nobody working', 'roadworks with nobody working', 'commute', 'pool', 5, strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
   ('Couldn''t find a parking space', 'couldnt find a parking space', 'commute', 'pool', 5, strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
   ('Cut up at a roundabout', 'cut up at a roundabout', 'commute', 'pool', 5, strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
   ('Fuel light comes on', 'fuel light comes on', 'commute', 'pool', 5, strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
-  ('Sat-nav sends you the wrong way', 'satnav sends you the wrong way', 'commute', 'pool', 5, strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
-  ('Puncture', 'puncture', 'commute', 'pool', 5, strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+  ('Every light turns red as you reach it', 'every light turns red as you reach it', 'commute', 'pool', 5, strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+  ('Bike rack is full', 'bike rack is full', 'commute', 'pool', 5, strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
   ('Pothole with your name on it', 'pothole with your name on it', 'commute', 'pool', 5, strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
   ('Car passes too close', 'car passes too close', 'commute', 'pool', 5, strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
   ('Drenched by a puddle', 'drenched by a puddle', 'commute', 'pool', 5, strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
-  ('Bike lock key goes missing', 'bike lock key goes missing', 'commute', 'pool', 5, strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+  ('Headwind both ways', 'headwind both ways', 'commute', 'pool', 5, strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
   ('Wrong shoes for the weather', 'wrong shoes for the weather', 'commute', 'pool', 5, strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
   ('Stuck behind someone walking and scrolling', 'stuck behind someone walking and scrolling', 'commute', 'pool', 5, strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
   ('Pedestrian crossing takes forever', 'pedestrian crossing takes forever', 'commute', 'pool', 5, strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
@@ -43,7 +43,7 @@ INSERT INTO squares (text, text_key, category, status, score, approved_at) VALUE
   ('Reply-all chaos', 'replyall chaos', 'office', 'pool', 5, strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
   ('Lift out of order', 'lift out of order', 'office', 'pool', 5, strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
   ('Someone microwaves fish', 'someone microwaves fish', 'office', 'pool', 5, strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
-  ('Kettle left empty', 'kettle left empty', 'office', 'pool', 5, strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+  ('Meeting room double-booked', 'meeting room doublebooked', 'office', 'pool', 5, strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
   ('Out-of-office reply from the one person you need', 'outofoffice reply from the one person you need', 'office', 'pool', 5, strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
   ('Meeting overruns', 'meeting overruns', 'office', 'pool', 5, strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
   ('Mystery calendar invite', 'mystery calendar invite', 'office', 'pool', 5, strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
@@ -98,103 +98,110 @@ INSERT INTO squares (text, text_key, category, status, score, approved_at) VALUE
   ('Budget says no', 'budget says no', 'office', 'pool', 5, strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
   ('Reorg rumours', 'reorg rumours', 'office', 'pool', 5, strftime('%Y-%m-%dT%H:%M:%fZ', 'now'));
 
+-- One row per Audience: a Square can target several Commute Modes or Job Types.
+WITH audiences(text_key, audience) AS (VALUES
+  ('running for a train you then miss anyway', 'Train or Tube'),
+  ('someones music leaking through headphones', 'Train or Tube'),
+  ('someones music leaking through headphones', 'Bus'),
+  ('someones music leaking through headphones', 'Walk'),
+  ('forgot your pass ticket or card', 'Train or Tube'),
+  ('forgot your pass ticket or card', 'Bus'),
+  ('rain and no umbrella', 'any'),
+  ('left home and realised you forgot something', 'any'),
+  ('stuck behind slow walkers', 'Walk'),
+  ('a delay with no explanation', 'any'),
+  ('stood the whole way in', 'Train or Tube'),
+  ('stood the whole way in', 'Bus'),
+  ('train cancelled', 'Train or Tube'),
+  ('signal failure', 'Train or Tube'),
+  ('someone eating hot food on board', 'Train or Tube'),
+  ('a strangers armpit at face height', 'Train or Tube'),
+  ('doors close in your face', 'Train or Tube'),
+  ('the bus is late then three come at once', 'Bus'),
+  ('bus goes past without stopping', 'Bus'),
+  ('someone takes a call on speaker', 'Bus'),
+  ('stuck in traffic and the stop is in sight', 'Bus'),
+  ('bus terminates early', 'Bus'),
+  ('roadworks with nobody working', 'Car'),
+  ('couldnt find a parking space', 'Car'),
+  ('cut up at a roundabout', 'Car'),
+  ('fuel light comes on', 'Car'),
+  ('every light turns red as you reach it', 'Car'),
+  ('bike rack is full', 'Bike'),
+  ('pothole with your name on it', 'Bike'),
+  ('car passes too close', 'Bike'),
+  ('drenched by a puddle', 'Bike'),
+  ('headwind both ways', 'Bike'),
+  ('wrong shoes for the weather', 'Walk'),
+  ('stuck behind someone walking and scrolling', 'Walk'),
+  ('pedestrian crossing takes forever', 'Walk'),
+  ('splashed by a passing car', 'Walk'),
+  ('dodging a pigeon', 'Walk'),
+  ('meeting that could have been an email', 'any'),
+  ('can you see my screen', 'any'),
+  ('someone is on mute', 'any'),
+  ('printer jammed', 'any'),
+  ('wifi drops midcall', 'any'),
+  ('replyall chaos', 'any'),
+  ('lift out of order', 'any'),
+  ('someone microwaves fish', 'any'),
+  ('meeting room doublebooked', 'any'),
+  ('outofoffice reply from the one person you need', 'any'),
+  ('meeting overruns', 'any'),
+  ('mystery calendar invite', 'any'),
+  ('production is down', 'Engineering'),
+  ('works on my machine', 'Engineering'),
+  ('a flaky test fails again', 'Engineering'),
+  ('merge conflict', 'Engineering'),
+  ('someone asks how long it will take', 'Engineering'),
+  ('feedback is make the logo bigger', 'Design'),
+  ('fonts missing on someones laptop', 'Design'),
+  ('stakeholder redesigns it in the meeting', 'Design'),
+  ('finalv7finalfig', 'Design'),
+  ('asked for just a quick tweak', 'Design'),
+  ('priorities change midsprint', 'Product'),
+  ('asked for the roadmap again', 'Product'),
+  ('someone says quick win', 'Product'),
+  ('can we just add a button', 'Product'),
+  ('a launch date moves', 'Product'),
+  ('brand colour argument', 'Marketing'),
+  ('someone wants to go viral', 'Marketing'),
+  ('lastminute copy change', 'Marketing'),
+  ('typo spotted after sending', 'Marketing'),
+  ('asked to make it pop', 'Marketing'),
+  ('prospect ghosts you', 'Sales'),
+  ('deal slips to next quarter', 'Sales'),
+  ('crm needs updating again', 'Sales'),
+  ('asked to hit target with no leads', 'Sales'),
+  ('demo breaks live', 'Sales'),
+  ('customer asks for a manager', 'Customer support'),
+  ('all caps email', 'Customer support'),
+  ('ticket queue never shrinks', 'Customer support'),
+  ('same question for the tenth time', 'Customer support'),
+  ('told its urgent by everyone', 'Customer support'),
+  ('spreadsheet formula breaks', 'Finance'),
+  ('expenses chased', 'Finance'),
+  ('monthend crunch', 'Finance'),
+  ('receipt gone missing', 'Finance'),
+  ('budget cut announced', 'Finance'),
+  ('policy question nobody read the policy for', 'HR / People'),
+  ('holiday clash', 'HR / People'),
+  ('survey nobody answers', 'HR / People'),
+  ('awkward onboarding', 'HR / People'),
+  ('asked for a reference at 5pm', 'HR / People'),
+  ('process nobody follows', 'Operations'),
+  ('supplier is late', 'Operations'),
+  ('urgent request with no notice', 'Operations'),
+  ('stock count is off', 'Operations'),
+  ('asked to just make it work', 'Operations'),
+  ('backtoback meetings all day', 'Management'),
+  ('someone wants a quick 11', 'Management'),
+  ('asked for a status update', 'Management'),
+  ('budget says no', 'Management'),
+  ('reorg rumours', 'Management')
+)
 INSERT INTO square_audiences (square_id, audience)
-SELECT id, CASE text_key
-  WHEN 'running for a train you then miss anyway' THEN 'any'
-  WHEN 'someones music leaking through headphones' THEN 'any'
-  WHEN 'forgot your pass ticket or card' THEN 'any'
-  WHEN 'rain and no umbrella' THEN 'any'
-  WHEN 'left home and realised you forgot something' THEN 'any'
-  WHEN 'stuck behind slow walkers' THEN 'any'
-  WHEN 'a delay with no explanation' THEN 'any'
-  WHEN 'stood the whole way in' THEN 'any'
-  WHEN 'train cancelled' THEN 'Train or Tube'
-  WHEN 'signal failure' THEN 'Train or Tube'
-  WHEN 'someone eating hot food on board' THEN 'Train or Tube'
-  WHEN 'a strangers armpit at face height' THEN 'Train or Tube'
-  WHEN 'doors close in your face' THEN 'Train or Tube'
-  WHEN 'the bus is late then three come at once' THEN 'Bus'
-  WHEN 'bus goes past without stopping' THEN 'Bus'
-  WHEN 'someone takes a call on speaker' THEN 'Bus'
-  WHEN 'stuck in traffic and the stop is in sight' THEN 'Bus'
-  WHEN 'wrong change for the fare' THEN 'Bus'
-  WHEN 'roadworks with nobody working' THEN 'Car'
-  WHEN 'couldnt find a parking space' THEN 'Car'
-  WHEN 'cut up at a roundabout' THEN 'Car'
-  WHEN 'fuel light comes on' THEN 'Car'
-  WHEN 'satnav sends you the wrong way' THEN 'Car'
-  WHEN 'puncture' THEN 'Bike'
-  WHEN 'pothole with your name on it' THEN 'Bike'
-  WHEN 'car passes too close' THEN 'Bike'
-  WHEN 'drenched by a puddle' THEN 'Bike'
-  WHEN 'bike lock key goes missing' THEN 'Bike'
-  WHEN 'wrong shoes for the weather' THEN 'Walk'
-  WHEN 'stuck behind someone walking and scrolling' THEN 'Walk'
-  WHEN 'pedestrian crossing takes forever' THEN 'Walk'
-  WHEN 'splashed by a passing car' THEN 'Walk'
-  WHEN 'dodging a pigeon' THEN 'Walk'
-  WHEN 'meeting that could have been an email' THEN 'any'
-  WHEN 'can you see my screen' THEN 'any'
-  WHEN 'someone is on mute' THEN 'any'
-  WHEN 'printer jammed' THEN 'any'
-  WHEN 'wifi drops midcall' THEN 'any'
-  WHEN 'replyall chaos' THEN 'any'
-  WHEN 'lift out of order' THEN 'any'
-  WHEN 'someone microwaves fish' THEN 'any'
-  WHEN 'kettle left empty' THEN 'any'
-  WHEN 'outofoffice reply from the one person you need' THEN 'any'
-  WHEN 'meeting overruns' THEN 'any'
-  WHEN 'mystery calendar invite' THEN 'any'
-  WHEN 'production is down' THEN 'Engineering'
-  WHEN 'works on my machine' THEN 'Engineering'
-  WHEN 'a flaky test fails again' THEN 'Engineering'
-  WHEN 'merge conflict' THEN 'Engineering'
-  WHEN 'someone asks how long it will take' THEN 'Engineering'
-  WHEN 'feedback is make the logo bigger' THEN 'Design'
-  WHEN 'fonts missing on someones laptop' THEN 'Design'
-  WHEN 'stakeholder redesigns it in the meeting' THEN 'Design'
-  WHEN 'finalv7finalfig' THEN 'Design'
-  WHEN 'asked for just a quick tweak' THEN 'Design'
-  WHEN 'priorities change midsprint' THEN 'Product'
-  WHEN 'asked for the roadmap again' THEN 'Product'
-  WHEN 'someone says quick win' THEN 'Product'
-  WHEN 'can we just add a button' THEN 'Product'
-  WHEN 'a launch date moves' THEN 'Product'
-  WHEN 'brand colour argument' THEN 'Marketing'
-  WHEN 'someone wants to go viral' THEN 'Marketing'
-  WHEN 'lastminute copy change' THEN 'Marketing'
-  WHEN 'typo spotted after sending' THEN 'Marketing'
-  WHEN 'asked to make it pop' THEN 'Marketing'
-  WHEN 'prospect ghosts you' THEN 'Sales'
-  WHEN 'deal slips to next quarter' THEN 'Sales'
-  WHEN 'crm needs updating again' THEN 'Sales'
-  WHEN 'asked to hit target with no leads' THEN 'Sales'
-  WHEN 'demo breaks live' THEN 'Sales'
-  WHEN 'customer asks for a manager' THEN 'Customer support'
-  WHEN 'all caps email' THEN 'Customer support'
-  WHEN 'ticket queue never shrinks' THEN 'Customer support'
-  WHEN 'same question for the tenth time' THEN 'Customer support'
-  WHEN 'told its urgent by everyone' THEN 'Customer support'
-  WHEN 'spreadsheet formula breaks' THEN 'Finance'
-  WHEN 'expenses chased' THEN 'Finance'
-  WHEN 'monthend crunch' THEN 'Finance'
-  WHEN 'receipt gone missing' THEN 'Finance'
-  WHEN 'budget cut announced' THEN 'Finance'
-  WHEN 'policy question nobody read the policy for' THEN 'HR / People'
-  WHEN 'holiday clash' THEN 'HR / People'
-  WHEN 'survey nobody answers' THEN 'HR / People'
-  WHEN 'awkward onboarding' THEN 'HR / People'
-  WHEN 'asked for a reference at 5pm' THEN 'HR / People'
-  WHEN 'process nobody follows' THEN 'Operations'
-  WHEN 'supplier is late' THEN 'Operations'
-  WHEN 'urgent request with no notice' THEN 'Operations'
-  WHEN 'stock count is off' THEN 'Operations'
-  WHEN 'asked to just make it work' THEN 'Operations'
-  WHEN 'backtoback meetings all day' THEN 'Management'
-  WHEN 'someone wants a quick 11' THEN 'Management'
-  WHEN 'asked for a status update' THEN 'Management'
-  WHEN 'budget says no' THEN 'Management'
-  WHEN 'reorg rumours' THEN 'Management'
-END
-FROM squares
-WHERE suggested_by IS NULL AND status = 'pool';
+SELECT s.id, a.audience
+FROM audiences a
+JOIN squares s ON s.text_key = a.text_key
+WHERE s.suggested_by IS NULL AND s.status = 'pool';
