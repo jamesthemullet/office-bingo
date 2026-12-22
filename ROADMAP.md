@@ -56,7 +56,7 @@ A daily bingo game made of the annoying things that happen on the way to work an
 
 - [x] Player cookie: the Worker issues and reads an anonymous Player ID (HttpOnly, Secure, SameSite=Lax). Includes tests.
 - [x] Profile API: `PUT /api/profile` creates the Player when onboarding finishes and updates the Profile afterwards, with validation against the constant lists. `GET /api/profile` reads it back. Includes tests.
-- [ ] Onboarding screen with two steps, "How do you get to work?" (pick any) and then "What do you do?" (pick one). It has a "Skip, just give me a card" link (a Player with "any commute" and "Other"), plus the no-sign-up line: "No sign-up needed. Your card lives in this browser. Clear your cookies or switch device and you'll start fresh."
+- [x] Onboarding screen with two steps, "How do you get to work?" (pick any) and then "What do you do?" (pick one). It has a "Skip, just give me a card" link (a Player with "any commute" and "Other"), plus the no-sign-up line: "No sign-up needed. Your card lives in this browser. Clear your cookies or switch device and you'll start fresh."
 - [ ] Edit Profile: reachable from the Card page, using the same two steps. It re-deals today's Card if nothing is Marked, and otherwise says the change starts tomorrow. Includes API tests for both cases.
 
 ### E. The Card
