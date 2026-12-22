@@ -1,0 +1,59 @@
+/* Design tokens and styles shared by every page. Anything used by a single
+   component belongs in that component's own <style> block. */
+:root {
+  --color-accent: #2563eb;
+  --color-accent-soft: #eff6ff;
+  --color-on-accent: #fff;
+  --color-border: #ccc;
+  --color-disabled: #9ca3af;
+  --color-error: #b91c1c;
+  --color-muted: #555;
+  --radius: 0.5rem;
+}
+
+body {
+  max-width: 32rem;
+  margin: 0 auto;
+  padding: 1rem;
+  font-family: system-ui, sans-serif;
+  line-height: 1.4;
+}
+
+button {
+  padding: 0.75rem 1.25rem;
+  border: 0;
+  border-radius: var(--radius);
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+  font: inherit;
+  cursor: pointer;
+}
+
+button:disabled {
+  background: var(--color-disabled);
+  cursor: not-allowed;
+}
+
+.link {
+  padding: 0.5rem 0;
+  background: none;
+  color: var(--color-accent);
+  text-decoration: underline;
+}
+
+.note,
+.error {
+  font-size: 0.9rem;
+}
+
+.note {
+  color: var(--color-muted);
+}
+
+.error {
+  color: var(--color-error);
+}
+
+[hidden] {
+  display: none;
+}
