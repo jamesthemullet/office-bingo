@@ -1,7 +1,15 @@
 ---
 import { COMMUTE_MODES, JOB_TYPES } from "../shared/constants";
 import { NO_SIGN_UP_LINE } from "../shared/onboarding";
+
+interface Props {
+  /** Edit an existing Profile instead of onboarding a new Player. */
+  edit?: boolean;
+}
+const { edit = false } = Astro.props;
 ---
+
+<div id="onboarding" data-edit={edit ? "true" : "false"}></div>
 
 <section id="loading"><p>Loading…</p></section>
 
@@ -27,12 +35,13 @@ import { NO_SIGN_UP_LINE } from "../shared/onboarding";
     ))}
   </fieldset>
   <button type="button" id="back" class="link">Back</button>
-  <button type="button" id="finish" disabled>Get my card</button>
+  <button type="button" id="finish" disabled>{edit ? "Save Profile" : "Get my card"}</button>
 </section>
 
 <section id="done" hidden>
-  <h2>You're in.</h2>
-  <p>Your Profile is saved. Your Card is coming soon.</p>
+  <h2>{edit ? "Profile saved." : "You're in."}</h2>
+  <p id="done-message">Your Profile is saved. Your Card is coming soon.</p>
+  <p><a href="/profile">Edit your Profile</a></p>
 </section>
 
 <p id="skip-wrap" hidden><button type="button" id="skip" class="link">Skip, just give me a card</button></p>
@@ -51,10 +60,11 @@ import { NO_SIGN_UP_LINE } from "../shared/onboarding";
 
   const $ = <T extends HTMLElement>(id: string) =>
     document.getElementById(id) as T;
+  const isEdit = $("onboarding").dataset.edit === "true";
   const sections = ["loading", "step-commute", "step-job", "done"];
   const show = (id: string) => {
     for (const s of sections) $(s).hidden = s !== id;
-    $("skip-wrap").hidden = !id.startsWith("step-");
+    $("skip-wrap").hidden = isEdit || !id.startsWith("step-");
   };
   const showError = (msg: string | null) => {
     $("error").textContent = msg ?? "";
@@ -64,10 +74,22 @@ import { NO_SIGN_UP_LINE } from "../shared/onboarding";
   let commute: CommuteMode[] = [];
   let job: JobType | null = null;
 
+  const EFFECT_MESSAGES: Record<string, string> = {
+    redealt: "Nothing's Marked yet, so today's Card will be re-dealt to match.",
+    tomorrow: "You've already Marked something today, so the change starts tomorrow.",
+  };
+
+  // The Player's local date, YYYY-MM-DD, so the server judges "today" like they do.
+  const localDate = () => {
+    const d = new Date();
+    const pad = (n: number) => String(n).padStart(2, "0");
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  };
+
   async function save(profile: Profile) {
     showError(null);
     // A network failure rejects, so treat it the same as a bad response.
-    const res = await fetch("/api/profile", {
+    const res = await fetch(`/api/profile?date=${localDate()}`, {
       method: "PUT",
       headers: { "content-type": "application/json" },
       body: JSON.stringify(profile),
@@ -76,6 +98,10 @@ import { NO_SIGN_UP_LINE } from "../shared/onboarding";
       showError("Couldn't save your Profile. Please try again.");
       return;
     }
+    const { cardEffect } = (await res.json()) as { cardEffect?: string };
+    $("done-message").textContent =
+      (cardEffect && EFFECT_MESSAGES[cardEffect]) ??
+      (isEdit ? "Your Card for today stays as it is." : "Your Profile is saved. Your Card is coming soon.");
     show("done");
   }
 
@@ -98,10 +124,33 @@ import { NO_SIGN_UP_LINE } from "../shared/onboarding";
   });
   $("skip").addEventListener("click", () => void save(SKIP_PROFILE));
 
-  // Already onboarded? Skip straight past it.
-  fetch("/api/profile")
-    .then((res) => show(res.ok ? "done" : "step-commute"))
-    .catch(() => show("step-commute"));
+  function prefill(profile: Profile) {
+    commute = [...profile.commuteModes];
+    job = profile.jobType;
+    document.querySelectorAll<HTMLInputElement>("input[name=commute]").forEach((el) => {
+      el.checked = commute.includes(el.value as CommuteMode);
+    });
+    document.querySelectorAll<HTMLInputElement>("input[name=job]").forEach((el) => {
+      el.checked = el.value === job;
+    });
+    $<HTMLButtonElement>("to-job").disabled = !canContinueFromCommute(commute);
+    $<HTMLButtonElement>("finish").disabled = !canFinish(job);
+  }
+
+  if (isEdit) {
+    // Editing: start from the saved Profile, and no skip link.
+    fetch("/api/profile")
+      .then(async (res) => {
+        if (res.ok) prefill(((await res.json()) as { profile: Profile }).profile);
+        show("step-commute");
+      })
+      .catch(() => show("step-commute"));
+  } else {
+    // Already onboarded? Skip straight past it.
+    fetch("/api/profile")
+      .then((res) => show(res.ok ? "done" : "step-commute"))
+      .catch(() => show("step-commute"));
+  }
 </script>
 
 <style>
