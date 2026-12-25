@@ -70,7 +70,7 @@ A daily bingo game made of the annoying things that happen on the way to work an
 
 ### F. Suggestions and voting
 
-- [ ] `POST /api/suggestions`: Players only. It validates the text (4–70 characters), category and Audience, checks for duplicates, applies the daily limit of 5 and adds the suggester's upvote. Includes tests.
+- [x] `POST /api/suggestions`: Players only. It validates the text (4–70 characters), category and Audience, checks for duplicates, applies the daily limit of 5 and adds the suggester's upvote. Includes tests.
 - [ ] `GET /api/suggestions`: open Suggestions, with ones matching the Player's Profile first and a `?all=1` option for everything. Includes the Player's own vote. Includes tests.
 - [ ] `POST /api/suggestions/:id/vote`: Players only. The value is 1, 0 or −1. It recounts the Score in the same transaction, moves the Suggestion into the Pool at 5 or drops it at −3, and closes voting once that happens. Includes tests.
 - [ ] Suggest and vote page: a form (text with a character counter, commute or office, and "Who gets this?" for the Audience), the Suggestions list with up and down buttons, a "show all" toggle and a "Score 3/5" progress label.
