@@ -27,8 +27,8 @@ A daily bingo game made of the annoying things that happen on the way to work an
 
 ## Mise en place
 
-- [ ] 👤 Run `wrangler login` on your machine.
-- [ ] 👤 Run `wrangler d1 create office-bingo` and put the printed `database_id` in `wrangler.jsonc`. Claude can do this once you're logged in.
+- [x] 👤 Run `wrangler login` on your machine.
+- [x] 👤 Run `wrangler d1 create office-bingo` and put the printed `database_id` in `wrangler.jsonc`. Claude can do this once you're logged in.
 - [ ] 👤 Create a Cloudflare API token with Workers Scripts: Edit and D1: Edit. Add it to the repo as the `CLOUDFLARE_API_TOKEN` secret, and add your account ID as the `CLOUDFLARE_ACCOUNT_ID` secret.
 - [ ] 👤 Pick an admin secret and store it with `wrangler secret put ADMIN_SECRET`.
 - [ ] 👤 Turn on Cloudflare Web Analytics for the site and note the beacon token.
