@@ -1,3 +1,4 @@
+import { handleCard } from "./card";
 import type { Env } from "./index";
 import { handleProfile } from "./profile";
 
@@ -17,6 +18,8 @@ export async function handleApi(request: Request, env: Env): Promise<Response> {
   }
 
   if (pathname === "/api/profile") return handleProfile(request, env);
+
+  if (pathname === "/api/card") return handleCard(request, env);
 
   return json({ error: "Not found" }, 404);
 }
