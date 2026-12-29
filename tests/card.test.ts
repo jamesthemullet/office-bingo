@@ -119,3 +119,108 @@ describe("GET /api/card", () => {
     expect(after.cells[0].marked).toBe(true);
   });
 });
+describe("PUT /api/card/marks/:cell", () => {
+  let env: Env;
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(NOW);
+    env = { DB: createTestDb() } as Env;
+  });
+
+  const call = (
+    cell: string,
+    body: unknown,
+    { date = FRIDAY, cookie = `player_id=${ID}` as string | null } = {},
+  ) =>
+    handleApi(
+      new Request(`https://example.com/api/card/marks/${cell}?date=${date}`, {
+        method: "PUT",
+        headers: cookie ? { cookie } : {},
+        body: typeof body === "string" ? body : JSON.stringify(body),
+      }),
+      env,
+    );
+  const createPlayerWithCard = async () => {
+    await env.DB.prepare(
+      "INSERT INTO players (id, commute_modes, job_type) VALUES (?, ?, ?)",
+    )
+      .bind(ID, JSON.stringify(["Bus"]), "Engineering")
+      .run();
+    await handleApi(
+      new Request(`https://example.com/api/card?date=${FRIDAY}`, {
+        headers: { cookie: `player_id=${ID}` },
+      }),
+      env,
+    );
+  };
+  const markedCells = async () =>
+    (
+      await env.DB.prepare("SELECT cell FROM marks ORDER BY cell").all<{
+        cell: number;
+      }>()
+    ).results.map((r) => r.cell);
+
+  it("rejects a Player with no cookie or no Player record", async () => {
+    expect((await call("0", { marked: true }, { cookie: null })).status).toBe(
+      401,
+    );
+    expect((await call("0", { marked: true })).status).toBe(401);
+  });
+
+  it("Marks and unmarks a cell, and returns the Card", async () => {
+    await createPlayerWithCard();
+    const res = await call("0", { marked: true });
+    expect(res.status).toBe(200);
+    const body = (await res.json()) as { cells: { marked: boolean }[] };
+    expect(body.cells[0].marked).toBe(true);
+    expect(await markedCells()).toEqual([0]);
+
+    const undone = (await (await call("0", { marked: false })).json()) as {
+      cells: { marked: boolean }[];
+    };
+    expect(undone.cells[0].marked).toBe(false);
+    expect(await markedCells()).toEqual([]);
+  });
+
+  it("is idempotent", async () => {
+    await createPlayerWithCard();
+    await call("8", { marked: true });
+    expect((await call("8", { marked: true })).status).toBe(200);
+    expect(await markedCells()).toEqual([8]);
+    expect((await call("3", { marked: false })).status).toBe(200);
+  });
+
+  it.each(["4", "9", "-1", "x", "01"])("rejects cell %s", async (cell) => {
+    await createPlayerWithCard();
+    expect((await call(cell, { marked: true })).status).toBe(400);
+  });
+
+  it.each([{}, { marked: "yes" }, null, "not json"])(
+    "rejects body %j",
+    async (body) => {
+      await createPlayerWithCard();
+      expect((await call("0", body)).status).toBe(400);
+    },
+  );
+
+  it("rejects a distant date and weekends, and 404s with no Card", async () => {
+    await createPlayerWithCard();
+    expect(
+      (await call("0", { marked: true }, { date: "2026-12-20" })).status,
+    ).toBe(400);
+    expect((await call("0", { marked: true }, { date: SATURDAY })).status).toBe(
+      400,
+    );
+    expect(
+      (await call("0", { marked: true }, { date: "2026-12-24" })).status,
+    ).toBe(404);
+  });
+
+  it("only allows PUT", async () => {
+    const res = await handleApi(
+      new Request("https://example.com/api/card/marks/0", { method: "POST" }),
+      env,
+    );
+    expect(res.status).toBe(405);
+  });
+});

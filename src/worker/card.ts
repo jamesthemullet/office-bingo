@@ -137,3 +137,61 @@ export async function handleCard(
 
   return json({ date, weekend: false, cells: await buildCells(env, card) });
 }
+/**
+ * PUT /api/card/marks/:cell?date=YYYY-MM-DD with body `{ "marked": boolean }`:
+ * Marks or unmarks a cell on the Player's Card for that day. The Free Square
+ * can't be changed. Returns the updated Card.
+ */
+export async function handleMark(
+  request: Request,
+  env: Env,
+  rawCell: string,
+): Promise<Response> {
+  if (request.method !== "PUT")
+    return json({ error: "Method not allowed" }, 405);
+
+  const cell = /^\d$/.test(rawCell) ? Number(rawCell) : Number.NaN;
+  if (!Number.isInteger(cell) || cell < 0 || cell > 8)
+    return json({ error: "Invalid cell" }, 400);
+  if (cell === FREE_SQUARE_CELL)
+    return json({ error: "The Free Square is always Marked" }, 400);
+
+  const date = parseCardDate(new URL(request.url).searchParams.get("date"));
+  if (!date) return json({ error: "Invalid date" }, 400);
+
+  let body: unknown;
+  try {
+    body = await request.json();
+  } catch {
+    return json({ error: "Body must be JSON" }, 400);
+  }
+  const marked = (body as { marked?: unknown } | null)?.marked;
+  if (typeof marked !== "boolean")
+    return json({ error: "marked must be true or false" }, 400);
+
+  const playerId = readPlayerId(request.headers.get("cookie"));
+  if (!playerId) return json({ error: "No Profile yet" }, 401);
+  const player = await env.DB.prepare("SELECT id FROM players WHERE id = ?")
+    .bind(playerId)
+    .first();
+  if (!player) return json({ error: "No Profile yet" }, 401);
+
+  if (isWeekend(date)) return json({ error: "No Card on weekends" }, 400);
+
+  const card = await findCard(env, playerId, date);
+  if (!card) return json({ error: "No Card for that date" }, 404);
+
+  if (marked) {
+    await env.DB.prepare(
+      "INSERT OR IGNORE INTO marks (card_id, cell) VALUES (?, ?)",
+    )
+      .bind(card.id, cell)
+      .run();
+  } else {
+    await env.DB.prepare("DELETE FROM marks WHERE card_id = ? AND cell = ?")
+      .bind(card.id, cell)
+      .run();
+  }
+
+  return json({ date, weekend: false, cells: await buildCells(env, card) });
+}
