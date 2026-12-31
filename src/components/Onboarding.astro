@@ -40,7 +40,8 @@ const { edit = false } = Astro.props;
 
 <section id="done" hidden>
   <h2>{edit ? "Profile saved." : "You're in."}</h2>
-  <p id="done-message">Your Profile is saved. Your Card is coming soon.</p>
+  <p id="done-message">Your Profile is saved.</p>
+  <p><a href="/card">See your Card</a></p>
   <p><a href="/profile">Edit your Profile</a></p>
 </section>
 
@@ -101,7 +102,11 @@ const { edit = false } = Astro.props;
     const { cardEffect } = (await res.json()) as { cardEffect?: string };
     $("done-message").textContent =
       (cardEffect && EFFECT_MESSAGES[cardEffect]) ??
-      (isEdit ? "Your Card for today stays as it is." : "Your Profile is saved. Your Card is coming soon.");
+      (isEdit ? "Your Card for today stays as it is." : "Your Profile is saved.");
+    if (!isEdit) {
+      location.assign("/card");
+      return;
+    }
     show("done");
   }
 
@@ -148,7 +153,11 @@ const { edit = false } = Astro.props;
   } else {
     // Already onboarded? Skip straight past it.
     fetch("/api/profile")
-      .then((res) => show(res.ok ? "done" : "step-commute"))
+      .then((res) => {
+        // Already onboarded: straight to the Card.
+        if (res.ok) location.replace("/card");
+        else show("step-commute");
+      })
       .catch(() => show("step-commute"));
   }
 </script>
