@@ -1,4 +1,5 @@
 ---
+
 name: full-audit
 description: Run a full audit of Office Bingo (Astro pages plus a Cloudflare Worker API and D1) covering test coverage, accessibility, performance, SEO, responsive/UX, security, roadmap and README alignment, code quality. Appends findings to a persistent AUDIT.md checklist in the repo (existing checked-off items are preserved). Use when the user asks to audit, review the health of, or find improvements for the whole app — not for reviewing a single PR/diff (use /code-review for that).
 ---
@@ -122,12 +123,11 @@ to a production database. If something can't be checked, say so in the run log.
 ## Notes
 
 - **Start every finding with a severity**, straight after the checkbox: `**[blocker]**`, `**[high]**`,
-  `**[medium]**` or `**[low]**`.
+  `**[medium]**` or `**[low]**`. When unsure between two, pick the lower one and say why.
   - `[blocker]`: exploitable now, loses or leaks data, or breaks a main user flow.
   - `[high]`: a real security, accessibility or functional problem that real users will hit.
   - `[medium]`: worth fixing, but limited in effect or easy to work around.
   - `[low]`: tidy-ups, nice-to-haves and extra test coverage of low-risk code.
-  When unsure between two, pick the lower one and say why.
 - This is a personal project, so keep findings in proportion. Don't recommend large-scale tooling.
 - Give a route, `file:line` or screenshot for every finding. No vague "could be improved" entries.
 - **Every item must be reviewable as one small PR.** Split anything bigger into separate lines, such as
