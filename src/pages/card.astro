@@ -1,0 +1,178 @@
+---
+import Layout from "../layouts/Layout.astro";
+import { NO_SIGN_UP_LINE } from "../shared/onboarding";
+---
+
+<Layout title="Your Card · Office Bingo">
+  <h1>Your Card</h1>
+
+  <section id="loading"><p>Loading…</p></section>
+
+  <section id="weekend" hidden>
+    <h2>Go home.</h2>
+  </section>
+
+  <section id="card" hidden>
+    <p id="celebration" class="celebration" role="status" hidden></p>
+    <p id="bingos" class="note" aria-live="polite"></p>
+    <div id="grid" class="grid"></div>
+    <p class="note">Tap a Square when it happens to you.</p>
+  </section>
+
+  <p id="error" class="error" role="alert" hidden></p>
+  <p><a href="/profile">Edit your Profile</a></p>
+  <p class="note">{NO_SIGN_UP_LINE}</p>
+</Layout>
+
+<script>
+  import { bingoCount, celebrationFor, completedLines, LINES } from "../shared/bingo";
+
+  type Cell = { cell: number; text: string | null; free: boolean; marked: boolean };
+  type CardResponse = { weekend: boolean; cells?: Cell[] };
+
+  const $ = <T extends HTMLElement>(id: string) =>
+    document.getElementById(id) as T;
+  const pad = (n: number) => String(n).padStart(2, "0");
+  // The Player's local date, so the server judges "today" like they do.
+  const now = new Date();
+  const date = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+
+  let cells: Cell[] = [];
+  let busy = false;
+
+  const show = (id: "loading" | "weekend" | "card") => {
+    for (const s of ["loading", "weekend", "card"]) $(s).hidden = s !== id;
+  };
+  const showError = (msg: string | null) => {
+    $("error").textContent = msg ?? "";
+    $("error").hidden = msg === null;
+  };
+  const markedFlags = () => cells.map((c) => c.marked);
+
+  function celebrate(kind: "bingo" | "full-house" | null) {
+    const el = $("celebration");
+    el.hidden = kind === null;
+    el.textContent =
+      kind === "full-house" ? "Full House! Every Line is complete." : kind === "bingo" ? "Bingo!" : "";
+  }
+
+  function render() {
+    const lines = new Set(completedLines(markedFlags()).flatMap((i) => LINES[i]));
+    const grid = $("grid");
+    grid.replaceChildren(
+      ...cells.map((c) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "square";
+        btn.textContent = c.free ? "Free Square" : (c.text ?? "(Square removed)");
+        btn.dataset.cell = String(c.cell);
+        btn.setAttribute("aria-pressed", String(c.marked));
+        btn.classList.toggle("marked", c.marked);
+        btn.classList.toggle("in-line", lines.has(c.cell));
+        btn.disabled = c.free || c.text === null;
+        return btn;
+      }),
+    );
+    const n = bingoCount(markedFlags());
+    $("bingos").textContent = `${n} Bingo${n === 1 ? "" : "s"}`;
+  }
+
+  async function toggle(cell: number) {
+    const target = cells.find((c) => c.cell === cell);
+    if (!target || busy) return;
+    busy = true;
+    showError(null);
+    const before = markedFlags();
+    target.marked = !target.marked; // optimistic
+    render();
+    const res = await fetch(`/api/card/marks/${cell}?date=${date}`, {
+      method: "PUT",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ marked: target.marked }),
+    }).catch(() => null);
+    if (res?.ok) {
+      const body = (await res.json()) as CardResponse;
+      if (body.cells) cells = body.cells;
+      celebrate(celebrationFor(before, markedFlags()));
+    } else {
+      target.marked = !target.marked;
+      showError("Couldn't save that Mark. Please try again.");
+    }
+    render();
+    busy = false;
+  }
+
+  $("grid").addEventListener("click", (e) => {
+    const btn = (e.target as HTMLElement).closest<HTMLButtonElement>("button[data-cell]");
+    if (btn) void toggle(Number(btn.dataset.cell));
+  });
+
+  fetch(`/api/card?date=${date}`)
+    .then(async (res) => {
+      if (res.status === 401) {
+        // No Profile yet: onboarding comes first.
+        location.replace("/");
+        return;
+      }
+      if (!res.ok) throw new Error("bad response");
+      const body = (await res.json()) as CardResponse;
+      if (body.weekend || !body.cells) return show("weekend");
+      cells = body.cells;
+      render();
+      show("card");
+    })
+    .catch(() => {
+      show("loading");
+      $("loading").hidden = true;
+      showError("Couldn't load your Card. Please refresh to try again.");
+    });
+</script>
+
+<style>
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 0.5rem;
+    margin: 1rem 0;
+  }
+
+  .grid :global(.square) {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    aspect-ratio: 1;
+    padding: 0.5rem;
+    border: 2px solid var(--color-border);
+    background: #fff;
+    color: inherit;
+    font-size: 0.85rem;
+    text-align: center;
+    overflow-wrap: anywhere;
+  }
+
+  .grid :global(.square.marked) {
+    border-color: var(--color-accent);
+    background: var(--color-accent-soft);
+    font-weight: 600;
+  }
+
+  .grid :global(.square.in-line) {
+    background: var(--color-accent);
+    color: var(--color-on-accent);
+  }
+
+  .grid :global(.square:disabled) {
+    cursor: default;
+  }
+
+  .celebration {
+    margin: 0;
+    padding: 0.75rem;
+    border-radius: var(--radius);
+    background: var(--color-accent);
+    color: var(--color-on-accent);
+    font-size: 1.25rem;
+    font-weight: 700;
+    text-align: center;
+  }
+</style>
