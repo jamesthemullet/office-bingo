@@ -13,8 +13,7 @@
     {
       "binding": "DB",
       "database_name": "office-bingo",
-      // Placeholder: replace with the id printed by `wrangler d1 create office-bingo`.
-      "database_id": "00000000-0000-0000-0000-000000000000",
+      "database_id": "ef850d18-dc00-464d-82ee-1e4eb1f70b3e",
       "migrations_dir": "migrations"
     }
   ]

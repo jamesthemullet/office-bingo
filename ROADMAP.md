@@ -27,8 +27,8 @@ A daily bingo game made of the annoying things that happen on the way to work an
 
 ## Mise en place
 
-- [ ] 👤 Run `wrangler login` on your machine.
-- [ ] 👤 Run `wrangler d1 create office-bingo` and put the printed `database_id` in `wrangler.jsonc`. Claude can do this once you're logged in.
+- [x] 👤 Run `wrangler login` on your machine.
+- [x] 👤 Run `wrangler d1 create office-bingo` and put the printed `database_id` in `wrangler.jsonc`. Claude can do this once you're logged in.
 - [ ] 👤 Create a Cloudflare API token with Workers Scripts: Edit and D1: Edit. Add it to the repo as the `CLOUDFLARE_API_TOKEN` secret, and add your account ID as the `CLOUDFLARE_ACCOUNT_ID` secret.
 - [ ] 👤 Pick an admin secret and store it with `wrangler secret put ADMIN_SECRET`.
 - [ ] 👤 Turn on Cloudflare Web Analytics for the site and note the beacon token.
@@ -61,9 +61,9 @@ A daily bingo game made of the annoying things that happen on the way to work an
 
 ### E. The Card
 
-- [ ] Dealing as a pure function: seeded by Player and date, 3 commute and 5 office Squares, at least 2 and 3 Profile-specific where possible, topped up with general Squares, and excluding Squares that joined the Pool today. Includes tests for every rule and for a thin Pool.
-- [ ] `GET /api/card?date=YYYY-MM-DD`: returns today's stored Card, or deals and stores one on the first request. It returns a "weekend" response on Saturday and Sunday, and rejects dates more than a day from server time. Includes tests.
-- [ ] `PUT /api/card/marks/:cell`: Mark or unmark a cell on today's Card. Includes tests.
+- [x] Dealing as a pure function: seeded by Player and date, 3 commute and 5 office Squares, at least 2 and 3 Profile-specific where possible, topped up with general Squares, and excluding Squares that joined the Pool today. Includes tests for every rule and for a thin Pool.
+- [x] `GET /api/card?date=YYYY-MM-DD`: returns today's stored Card, or deals and stores one on the first request. It returns a "weekend" response on Saturday and Sunday, and rejects dates more than a day from server time. Includes tests.
+- [x] `PUT /api/card/marks/:cell`: Mark or unmark a cell on today's Card. Includes tests.
 - [ ] Card page: the 3×3 grid, tap to Mark, a **Bingo** and **Full House** celebration, a link to edit your Profile and the no-sign-up line.
 - [ ] Weekend screen: "Go home."
 - [ ] Share button: copies the emoji grid and the Bingo count, using the native share sheet on phones.
