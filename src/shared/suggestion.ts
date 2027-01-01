@@ -82,3 +82,15 @@ export function validateSuggestion(input: unknown): SuggestionResult {
     textKey: key,
   };
 }
+
+/** Whether a Suggestion's Audience includes this Player's Profile. */
+export function matchesProfile(
+  category: SquareCategory,
+  audience: readonly string[],
+  profile: { commuteModes: readonly string[]; jobType: string },
+): boolean {
+  if (audience.includes(ANY_AUDIENCE)) return true;
+  return category === "commute"
+    ? audience.some((a) => profile.commuteModes.includes(a))
+    : audience.includes(profile.jobType);
+}

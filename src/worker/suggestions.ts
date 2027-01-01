@@ -2,7 +2,11 @@ import {
   DAILY_SUGGESTION_LIMIT,
   INITIAL_SUGGESTION_SCORE,
 } from "../shared/constants";
-import { validateSuggestion } from "../shared/suggestion";
+import {
+  matchesProfile,
+  type SquareCategory,
+  validateSuggestion,
+} from "../shared/suggestion";
 import type { Env } from "./index";
 import { readPlayerId } from "./player-cookie";
 
@@ -97,10 +101,75 @@ async function postSuggestion(request: Request, env: Env): Promise<Response> {
   );
 }
 
+type SuggestionRow = {
+  id: number;
+  text: string;
+  category: SquareCategory;
+  score: number;
+  suggested_by: string | null;
+  created_at: string;
+  audience: string | null;
+  my_vote: number | null;
+};
+
+/**
+ * GET /api/suggestions: open Suggestions, newest first, with the ones whose
+ * Audience matches the Player's Profile first. By default only those matching
+ * Suggestions are returned; `?all=1` returns everything. Includes the Player's
+ * own vote.
+ */
+async function getSuggestions(request: Request, env: Env): Promise<Response> {
+  const playerId = readPlayerId(request.headers.get("cookie"));
+  const player = playerId
+    ? await env.DB.prepare(
+        "SELECT commute_modes, job_type FROM players WHERE id = ?",
+      )
+        .bind(playerId)
+        .first<{ commute_modes: string; job_type: string }>()
+    : null;
+  if (!playerId || !player) {
+    return json({ error: "Finish onboarding to see Suggestions" }, 401);
+  }
+  const profile = {
+    commuteModes: JSON.parse(player.commute_modes) as string[],
+    jobType: player.job_type,
+  };
+  const all = new URL(request.url).searchParams.get("all") === "1";
+
+  const { results } = await env.DB.prepare(
+    `SELECT s.id, s.text, s.category, s.score, s.suggested_by, s.created_at,
+            (SELECT group_concat(audience, char(31)) FROM square_audiences WHERE square_id = s.id) AS audience,
+            (SELECT value FROM votes WHERE square_id = s.id AND player_id = ?) AS my_vote
+     FROM squares s
+     WHERE s.status = 'suggestion'
+     ORDER BY s.created_at DESC, s.id DESC`,
+  )
+    .bind(playerId)
+    .all<SuggestionRow>();
+
+  const suggestions = results.map((r) => {
+    const audience = r.audience ? r.audience.split("\u001f") : [];
+    return {
+      id: r.id,
+      text: r.text,
+      category: r.category,
+      audience,
+      score: r.score,
+      myVote: r.my_vote ?? 0,
+      mine: r.suggested_by === playerId,
+      matchesProfile: matchesProfile(r.category, audience, profile),
+    };
+  });
+  const matching = suggestions.filter((s) => s.matchesProfile);
+  const others = all ? suggestions.filter((s) => !s.matchesProfile) : [];
+  return json({ suggestions: [...matching, ...others] });
+}
+
 export function handleSuggestions(
   request: Request,
   env: Env,
 ): Promise<Response> {
+  if (request.method === "GET") return getSuggestions(request, env);
   if (request.method === "POST") return postSuggestion(request, env);
   return Promise.resolve(json({ error: "Method not allowed" }, 405));
 }
