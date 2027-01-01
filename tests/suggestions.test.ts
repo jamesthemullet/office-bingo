@@ -1,5 +1,9 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { textKey, validateSuggestion } from "../src/shared/suggestion";
+import {
+  matchesProfile,
+  textKey,
+  validateSuggestion,
+} from "../src/shared/suggestion";
 import { handleApi } from "../src/worker/api";
 import type { Env } from "../src/worker/index";
 import { createTestDb } from "./helpers/d1";
@@ -159,5 +163,154 @@ describe("POST /api/suggestions", () => {
 
   it("405s on other methods", async () => {
     expect((await post(undefined, cookie, "DELETE")).status).toBe(405);
+  });
+});
+
+describe("matchesProfile", () => {
+  const profile = { commuteModes: ["Bus", "Walk"], jobType: "Design" };
+  it("matches any Audience", () => {
+    expect(matchesProfile("office", ["any"], profile)).toBe(true);
+  });
+  it("matches commute Suggestions on any of the Commute Modes", () => {
+    expect(matchesProfile("commute", ["Car", "Walk"], profile)).toBe(true);
+    expect(matchesProfile("commute", ["Car"], profile)).toBe(false);
+  });
+  it("matches office Suggestions on the Job Type", () => {
+    expect(matchesProfile("office", ["Product", "Design"], profile)).toBe(true);
+    expect(matchesProfile("office", ["Sales"], profile)).toBe(false);
+  });
+});
+
+describe("GET /api/suggestions", () => {
+  let env: Env;
+  let cookie: string;
+  const signUp = async (commuteModes: string[], jobType: string) => {
+    const put = await handleApi(
+      new Request("https://example.com/api/profile", {
+        method: "PUT",
+        body: JSON.stringify({ commuteModes, jobType }),
+      }),
+      env,
+    );
+    return (put.headers.get("set-cookie") ?? "").split(";")[0];
+  };
+  const post = (body: unknown, c: string) =>
+    handleApi(
+      new Request("https://example.com/api/suggestions", {
+        method: "POST",
+        headers: { cookie: c },
+        body: JSON.stringify(body),
+      }),
+      env,
+    );
+  const get = (c: string | null, query = "") =>
+    handleApi(
+      new Request(`https://example.com/api/suggestions${query}`, {
+        headers: c ? { cookie: c } : {},
+      }),
+      env,
+    );
+  type Item = {
+    text: string;
+    myVote: number;
+    mine: boolean;
+    audience: string[];
+    matchesProfile: boolean;
+  };
+  const list = async (c: string, query = "") =>
+    ((await (await get(c, query)).json()) as { suggestions: Item[] })
+      .suggestions;
+
+  beforeEach(async () => {
+    env = { DB: createTestDb() } as Env;
+    cookie = await signUp(["Bus"], "Design");
+  });
+
+  it("401s without a Player", async () => {
+    expect((await get(null)).status).toBe(401);
+    expect(
+      (await get("player_id=11111111-1111-4111-8111-111111111111")).status,
+    ).toBe(401);
+  });
+
+  it("is empty when there are no Suggestions", async () => {
+    expect(await list(cookie)).toEqual([]);
+  });
+
+  it("returns only matching Suggestions by default, everything with ?all=1", async () => {
+    const other = await signUp(["Car"], "Sales");
+    await post(
+      {
+        text: "Sales kickoff karaoke",
+        category: "office",
+        audience: ["Sales"],
+      },
+      other,
+    );
+    await post(
+      { text: "Design review again", category: "office", audience: ["Design"] },
+      other,
+    );
+    await post(
+      { text: "Bus never comes", category: "commute", audience: ["any"] },
+      other,
+    );
+
+    const defaults = await list(cookie);
+    expect(defaults.map((s) => s.text).sort()).toEqual([
+      "Bus never comes",
+      "Design review again",
+    ]);
+    expect(defaults.every((s) => s.matchesProfile)).toBe(true);
+
+    const everything = await list(cookie, "?all=1");
+    expect(everything).toHaveLength(3);
+    expect(everything[2].text).toBe("Sales kickoff karaoke");
+    expect(everything[2].matchesProfile).toBe(false);
+  });
+
+  it("lists matching Suggestions newest first", async () => {
+    await post(
+      { text: "First thing here", category: "office", audience: ["any"] },
+      cookie,
+    );
+    await post(
+      { text: "Second thing here", category: "office", audience: ["any"] },
+      cookie,
+    );
+    expect((await list(cookie)).map((s) => s.text)).toEqual([
+      "Second thing here",
+      "First thing here",
+    ]);
+  });
+
+  it("includes the Player's own vote, audience and whether it's theirs", async () => {
+    const other = await signUp(["Bus"], "Design");
+    await post(
+      {
+        text: "Mine and mine",
+        category: "office",
+        audience: ["Design", "Product"],
+      },
+      cookie,
+    );
+    const mine = (await list(cookie))[0];
+    expect(mine).toMatchObject({ mine: true, myVote: 1 });
+    expect([...mine.audience].sort()).toEqual(["Design", "Product"]);
+
+    const theirs = (await list(other))[0];
+    expect(theirs).toMatchObject({ mine: false, myVote: 0 });
+  });
+
+  it("leaves out Squares already in the Pool or dropped", async () => {
+    await post(
+      { text: "About to be pooled", category: "office", audience: ["any"] },
+      cookie,
+    );
+    await env.DB.prepare("UPDATE squares SET status = 'pool' WHERE text = ?")
+      .bind("About to be pooled")
+      .run();
+    const texts = (await list(cookie, "?all=1")).map((s) => s.text);
+    expect(texts).not.toContain("About to be pooled");
   });
 });
